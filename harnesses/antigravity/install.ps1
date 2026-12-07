@@ -108,7 +108,7 @@ foreach ($spec in $agentSpecs) {
     $fm = [System.IO.File]::ReadAllText($spec.Frontmatter, $utf8NoBom)
     $inst = [System.IO.File]::ReadAllText($spec.Instructions, $utf8NoBom)
     $composed = $fm.TrimEnd("`r", "`n") + "`n" + $inst.TrimStart("`r", "`n")
-    $target = Join-Path $agentsDir "$($spec.Role).md"
+    $target = Join-Path $agentsDir "myagents-$($spec.Role).md"
     [System.IO.File]::WriteAllText($target, $composed, $utf8NoBom)
     Write-Host "Installed agent: $target"
 }
@@ -121,4 +121,4 @@ foreach ($skill in $skillDirs) {
 
 Write-Host ''
 Write-Host "Done ($Scope scope). Plugin installed at: $pluginDir"
-Write-Host 'Launch with "agy --agent leader" or manage the "myagents" plugin in Antigravity Customizations.'
+Write-Host 'Launch with "agy --agent myagents-leader" or manage the "myagents" plugin in Antigravity Customizations.'

@@ -1,6 +1,6 @@
 ---
-name: junior
-description: Junior engineer subagent. Implements small, fully specified functions, simple tests, and documentation (docstrings, README sections, changelogs). Use for easy, well-scoped tasks delegated by the leader.
+name: myagents-junior
+description: Junior engineer subagent. Implements small, fully specified functions, simple tests, and documentation (docstrings, README sections, changelogs). Use for easy, well-scoped tasks delegated by myagents-leader.
 mainAgent: true
 subagent: true
 model: flash

@@ -1,6 +1,6 @@
 ---
 name: delegation-brief
-description: Write a self-contained task brief for a senior or junior subagent, including scope, owned files, constraints, acceptance criteria, and report format. Use every time the leader delegates a work package.
+description: Write a self-contained task brief for a myagents-senior or myagents-junior subagent, including scope, owned files, constraints, acceptance criteria, and report format. Use every time the leader delegates a work package.
 user-invocable: false
 ---
 # Delegation brief
@@ -37,7 +37,7 @@ Finish with the status report defined in your agent instructions.
 ## Tips
 - **Junior briefs** must be fully specified: exact file, function signature,
   inputs/outputs, edge cases, an example, and the check command. If you can't
-  specify it that precisely, route to `senior`.
+  specify it that precisely, route to `myagents-senior`.
 - **Senior briefs** may state the goal and constraints and leave design to the
   worker, but must include known symptoms, reproduction steps, logs, and what
   has already been tried for debugging tasks.

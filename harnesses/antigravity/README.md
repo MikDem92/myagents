@@ -6,9 +6,9 @@ their seven skills as one unit.
 
 | Agent | Role | Model tier | Entrypoint / Subagent |
 |-------|------|------------|-----------------------|
-| `leader` | Plans, splits work into packages, delegates them in parallel, reviews and verifies the results. Does not edit source files itself. | `pro` | `mainAgent: true`, `subagent: false` |
-| `senior` | Implements complex functions and multi-file changes, and handles debugging and root-cause analysis. | `pro` | `mainAgent: true`, `subagent: true` |
-| `junior` | Writes small, fully specified functions, simple tests, and documentation. | `flash` | `mainAgent: true`, `subagent: true` |
+| `myagents-leader` | Plans, splits work into packages, delegates them in parallel, reviews and verifies the results. Does not edit source files itself. | `pro` | `mainAgent: true`, `subagent: false` |
+| `myagents-senior` | Implements complex functions and multi-file changes, and handles debugging and root-cause analysis. | `pro` | `mainAgent: true`, `subagent: true` |
+| `myagents-junior` | Writes small, fully specified functions, simple tests, and documentation. | `flash` | `mainAgent: true`, `subagent: true` |
 
 ## Contents
 
@@ -51,9 +51,9 @@ At install time, the installer builds a self-contained plugin folder:
 <plugin-root>/myagents/
   plugin.json
   agents/
-    leader.md
-    senior.md
-    junior.md
+    myagents-leader.md
+    myagents-senior.md
+    myagents-junior.md
   skills/
     orchestration-planning/SKILL.md
     delegation-brief/SKILL.md
@@ -123,7 +123,7 @@ The installer composes and copies files. After you edit `src/` or
 
 - **Antigravity CLI:** launch the orchestrator directly with:
   ```bash
-  agy --agent leader
+  agy --agent myagents-leader
   ```
 - **Antigravity UI / Customizations:** open the Customizations page to view,
   enable, or disable the **MyAgents (Leader / Senior / Junior)** (`myagents`)
@@ -140,8 +140,8 @@ Each agent's Antigravity frontmatter lives in
 model: pro       # pro | flash | inherit
 ```
 
-- `leader` and `senior` default to `pro`.
-- `junior` defaults to `flash`.
+- `myagents-leader` and `myagents-senior` default to `pro`.
+- `myagents-junior` defaults to `flash`.
 - Set `model: inherit` on workers if you want them to follow the active parent
   model instead.
 
@@ -151,13 +151,13 @@ Defined in `harnesses/antigravity/frontmatter/<role>.yaml`:
 
 | Agent | Tools | Why |
 |-------|-------|-----|
-| `leader` | `read_file`, `run_command`, `manage_task`, `search_web`, `invoke_subagent`, `send_message`, `manage_subagents`, `update_steps` | Delegates via `invoke_subagent`, inspects code, and runs verification. Omits `edit_file` and `write_file` so it delegates edits. |
-| `senior` | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web` | Full implementation, debugging, and web lookup toolset. |
-| `junior` | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task` | Focused implementation and documentation toolset. |
+| `myagents-leader` | `read_file`, `run_command`, `manage_task`, `search_web`, `invoke_subagent`, `send_message`, `manage_subagents`, `update_steps` | Delegates via `invoke_subagent`, inspects code, and runs verification. Omits `edit_file` and `write_file` so it delegates edits. |
+| `myagents-senior` | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web` | Full implementation, debugging, and web lookup toolset. |
+| `myagents-junior` | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task` | Focused implementation and documentation toolset. |
 
 ### Hide workers from top-level selection
 
-To allow `senior` and `junior` to be invoked only as subagents by `leader` (and
+To allow `myagents-senior` and `myagents-junior` to be invoked only as subagents by `myagents-leader` (and
 not as standalone main agents), set `mainAgent: false` in
 `harnesses/antigravity/frontmatter/senior.yaml` and
 `harnesses/antigravity/frontmatter/junior.yaml`, then reinstall with `-Force`.

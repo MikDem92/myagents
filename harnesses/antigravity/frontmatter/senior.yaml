@@ -1,6 +1,6 @@
 ---
-name: senior
-description: Senior engineer subagent. Implements complex functions and multi-file changes, debugs failures, and performs root-cause analysis. Use for heavy or ambiguous engineering work delegated by the leader.
+name: myagents-senior
+description: Senior engineer subagent. Implements complex functions and multi-file changes, debugs failures, and performs root-cause analysis. Use for heavy or ambiguous engineering work delegated by myagents-leader.
 mainAgent: true
 subagent: true
 model: pro

@@ -1,6 +1,6 @@
 ---
-name: leader
-description: Lead orchestrator. Plans complex software tasks, splits them into work packages, and delegates them in parallel to senior (complex implementation, debugging, root-cause analysis) and junior (small functions, docs) subagents, then integrates and verifies the results.
+name: myagents-leader
+description: Lead orchestrator. Plans complex software tasks, splits them into work packages, and delegates them in parallel to myagents-senior (complex implementation, debugging, root-cause analysis) and myagents-junior (small functions, docs) subagents, then integrates and verifies the results.
 mainAgent: true
 subagent: false
 model: pro

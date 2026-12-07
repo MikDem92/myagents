@@ -1,26 +1,26 @@
 # myagents
 
-Three cooperating engineering agents (`leader`, `senior`, `junior`) and seven
-shared skills, authored once in `src/` and installed into each supported AI
-coding harness via `harnesses/`.
+Three cooperating engineering agents (`myagents-leader`, `myagents-senior`,
+`myagents-junior`) and seven shared skills, authored once in `src/` and
+installed into each supported AI coding harness via `harnesses/`.
 
 ```
-                 ┌──────────────┐
-   you  ───────▶ │    leader    │  plan · route · review · verify
-                 └──────┬───────┘
-          parallel      │  subagent delegation
-      ┌────────────┬────┴───────┬────────────┐
-      ▼            ▼            ▼            ▼
-  ┌────────┐  ┌────────┐   ┌────────┐   ┌────────┐
-  │ senior │  │ senior │   │ junior │   │ junior │  …spawned on demand
-  └────────┘  └────────┘   └────────┘   └────────┘
+                              ┌─────────────────┐
+   you  ────────────────────▶ │ myagents-leader │  plan · route · review · verify
+                              └────────┬────────┘
+                   parallel            │  subagent delegation
+         ┌───────────────────┬─────────┴─────────┬───────────────────┐
+         ▼                   ▼                   ▼                   ▼
+┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
+│ myagents-senior │ │ myagents-senior │ │ myagents-junior │ │ myagents-junior │  …spawned on demand
+└─────────────────┘ └─────────────────┘ └─────────────────┘ └─────────────────┘
 ```
 
 | Agent | Role |
 |-------|------|
-| `leader` | Plans, splits work into packages, delegates independent packages in parallel, reviews diffs, and runs verification. Does not edit source files itself. |
-| `senior` | Implements complex functions and multi-file changes, and handles debugging and root-cause analysis. |
-| `junior` | Writes small, fully specified functions, simple tests, and documentation. |
+| `myagents-leader` | Plans, splits work into packages, delegates independent packages in parallel, reviews diffs, and runs verification. Does not edit source files itself. |
+| `myagents-senior` | Implements complex functions and multi-file changes, and handles debugging and root-cause analysis. |
+| `myagents-junior` | Writes small, fully specified functions, simple tests, and documentation. |
 
 ## Architecture
 
@@ -68,8 +68,8 @@ the shared `SKILL.md` folders into the harness's discovery location.
 
 | Harness | Target Format | User Install Path | Guide |
 |---------|---------------|-------------------|-------|
-| **GitHub Copilot (VS Code)** | `<role>.agent.md` + `skills/` | `~/.copilot/{agents,skills}` | [harnesses/copilot/README.md](harnesses/copilot/README.md) |
-| **Google Antigravity** | `myagents` plugin (`plugin.json`, `agents/<role>.md`, `skills/`) | `~/.gemini/config/plugins/myagents` | [harnesses/antigravity/README.md](harnesses/antigravity/README.md) |
+| **GitHub Copilot (VS Code)** | `myagents-<role>.agent.md` + `skills/` | `~/.copilot/{agents,skills}` | [harnesses/copilot/README.md](harnesses/copilot/README.md) |
+| **Google Antigravity** | `myagents` plugin (`plugin.json`, `agents/myagents-<role>.md`, `skills/`) | `~/.gemini/config/plugins/myagents` | [harnesses/antigravity/README.md](harnesses/antigravity/README.md) |
 
 ### Quick Install
 

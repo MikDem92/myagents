@@ -54,7 +54,7 @@ $items = foreach ($role in $roles) {
         Kind         = 'agent'
         Frontmatter  = Join-Path $fmDir "$role.yaml"
         Instructions = Join-Path $roleDir 'instructions.md'
-        Target       = Join-Path $agentsDir "$role.agent.md"
+        Target       = Join-Path $agentsDir "myagents-$role.agent.md"
     }
     $roleSkills = Join-Path $roleDir 'skills'
     if (Test-Path -LiteralPath $roleSkills) {
@@ -75,6 +75,13 @@ if ($Uninstall) {
         if (Test-Path -LiteralPath $item.Target) {
             Remove-Item -LiteralPath $item.Target -Recurse -Force
             Write-Host "Removed $($item.Kind): $($item.Target)"
+        }
+    }
+    foreach ($role in $roles) {
+        $legacyTarget = Join-Path $agentsDir "$role.agent.md"
+        if (Test-Path -LiteralPath $legacyTarget) {
+            Remove-Item -LiteralPath $legacyTarget -Force
+            Write-Host "Removed legacy agent: $legacyTarget"
         }
     }
     Write-Host 'Uninstall complete.'
@@ -120,7 +127,14 @@ foreach ($item in $items) {
     Write-Host "Installed $($item.Kind): $($item.Target)"
 }
 
+foreach ($role in $roles) {
+    $legacyTarget = Join-Path $agentsDir "$role.agent.md"
+    if (Test-Path -LiteralPath $legacyTarget) {
+        Write-Warning "Legacy agent file found: $legacyTarget (from an older install). Run with -Uninstall to remove it, or delete it manually."
+    }
+}
+
 Write-Host ''
 Write-Host "Done ($Scope scope). Agents: $agentsDir  Skills: $skillsDir"
 if ($skipped -gt 0) { Write-Host "$skipped item(s) skipped because they already exist." }
-Write-Host 'Start a new chat in VS Code (Copilot harness) and pick "leader" from the agent dropdown.'
+Write-Host 'Start a new chat in VS Code (Copilot harness) and pick "myagents-leader" from the agent dropdown.'

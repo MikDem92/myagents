@@ -73,7 +73,7 @@ cp "$manifest_src" "$plugin_dir/plugin.json"
 echo "Installed manifest: $plugin_dir/plugin.json"
 
 for role in "${roles[@]}"; do
-  target="$agents_dir/$role.md"
+  target="$agents_dir/myagents-$role.md"
   {
     awk 'NF{last=NR} {lines[NR]=$0} END{for(i=1;i<=last;i++) print lines[i]}' "$fm_dir/$role.yaml"
     awk 'NF{seen=1} seen{print}' "$src_dir/$role/instructions.md"
@@ -90,4 +90,4 @@ done
 
 echo
 echo "Done ($scope scope). Plugin installed at: $plugin_dir"
-echo 'Launch with "agy --agent leader" or manage the "myagents" plugin in Antigravity Customizations.'
+echo 'Launch with "agy --agent myagents-leader" or manage the "myagents" plugin in Antigravity Customizations.'

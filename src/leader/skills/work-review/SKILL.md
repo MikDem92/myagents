@@ -1,6 +1,6 @@
 ---
 name: work-review
-description: Review and integrate results returned by senior and junior subagents - check scope, correctness, conventions, and run verification. Use when the leader receives a worker's report.
+description: Review and integrate results returned by myagents-senior and myagents-junior subagents - check scope, correctness, conventions, and run verification. Use when the leader receives a worker's report.
 user-invocable: false
 ---
 # Work review
@@ -22,8 +22,8 @@ Treat every worker report as a claim to verify, not a fact.
 - **Accept** – mark the package as done; start newly unblocked packages.
 - **Correct** – send a correction brief to the same tier (quote the failing
   criterion and actual output).
-- **Escalate** – after one failed `junior` attempt, or when the issue needs
-  diagnosis, hand the package to `senior` with everything learned so far.
+- **Escalate** – after one failed `myagents-junior` attempt, or when the issue needs
+  diagnosis, hand the package to `myagents-senior` with everything learned so far.
 - **Stop** – after two failed correction rounds on the same package, report to
   the user with findings and options.
 

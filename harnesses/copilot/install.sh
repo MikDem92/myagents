@@ -49,7 +49,7 @@ for role in leader senior junior; do
   frontmatters+=("$fm_dir/$role.yaml")
   instructions+=("$src_dir/$role/instructions.md")
   sources+=("")
-  targets+=("$agents_dir/$role.agent.md")
+  targets+=("$agents_dir/myagents-$role.agent.md")
 
   for skill in "$src_dir/$role/skills"/*/; do
     [[ -f "${skill}SKILL.md" ]] || continue
@@ -65,6 +65,13 @@ done
 if [[ $uninstall -eq 1 ]]; then
   for t in "${targets[@]}"; do
     if [[ -e "$t" ]]; then rm -rf "$t"; echo "Removed: $t"; fi
+  done
+  for role in leader senior junior; do
+    legacy_target="$agents_dir/$role.agent.md"
+    if [[ -e "$legacy_target" ]]; then
+      rm -rf "$legacy_target"
+      echo "Removed legacy agent: $legacy_target"
+    fi
   done
   echo "Uninstall complete."
   exit 0
@@ -102,7 +109,14 @@ for i in "${!targets[@]}"; do
   echo "Installed: $t"
 done
 
+for role in leader senior junior; do
+  legacy_target="$agents_dir/$role.agent.md"
+  if [[ -e "$legacy_target" ]]; then
+    echo "Warning: Legacy agent file found: $legacy_target (from an older install). Run with --uninstall to remove it, or delete it manually." >&2
+  fi
+done
+
 echo
 echo "Done ($scope scope). Agents: $agents_dir  Skills: $skills_dir"
 [[ $skipped -gt 0 ]] && echo "$skipped item(s) skipped because they already exist."
-echo 'Start a new chat in VS Code (Copilot harness) and pick "leader" from the agent dropdown.'
+echo 'Start a new chat in VS Code (Copilot harness) and pick "myagents-leader" from the agent dropdown.'
