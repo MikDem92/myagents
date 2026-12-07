@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Bash syntax check and ShellCheck
+        run: |
+          bash -n harnesses/copilot/install.sh harnesses/antigravity/install.sh
+          shellcheck harnesses/copilot/install.sh harnesses/antigravity/install.sh
+
+      - name: PowerShell AST syntax check
+        shell: pwsh
+        run: |
+          $errors = $null
+          foreach ($file in @('harnesses/copilot/install.ps1', 'harnesses/antigravity/install.ps1')) {
+            $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$null, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_ }
+              exit 1
+            }
+            Write-Host "PowerShell AST OK: $file"
+          }
+
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run unit and installer tests
+        env:
+          REQUIRE_BASH_TESTS: ${{ runner.os != 'Windows' && '1' || '0' }}
+          REQUIRE_PWSH_TESTS: ${{ (runner.os == 'Windows' || runner.os == 'Linux') && '1' || '0' }}
+        run: python -m unittest discover -s tests -v

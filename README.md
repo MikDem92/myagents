@@ -1,8 +1,19 @@
 # myagents
 
+[![CI](https://github.com/MikDem92/myagents/actions/workflows/ci.yml/badge.svg)](https://github.com/MikDem92/myagents/actions/workflows/ci.yml)
+![Harnesses: Copilot | Antigravity](https://img.shields.io/badge/harnesses-Copilot%20%7C%20Antigravity-blue)
+![Platforms: Windows | macOS | Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
+![Agents: 3 | Skills: 7](https://img.shields.io/badge/agents-3%20%7C%20skills%207-brightgreen)
+
 Three cooperating engineering agents (`myagents-leader`, `myagents-senior`,
 `myagents-junior`) and seven shared skills, authored once in `src/` and
 installed into each supported AI coding harness via `harnesses/`.
+
+This framework gives the developer more control over agent orchestration in comparison to
+in-built orchestrator implementations within the common harnesses like Github Copilot, Claude Code or Antigravity.
+Furthermore, custom skills calling specific tools are on the roadmap.
+
+This project is a work-in-progress and used for experimenting and training. Feel free to fork it and/or suggest improvements.
 
 ```
                               ┌─────────────────┐
@@ -100,3 +111,15 @@ and `-Uninstall` / `--uninstall`. See each harness README for full details.
 2. Add `install.ps1`, `install.sh`, and `README.md` in `harnesses/<name>/` that
    compose `frontmatter/<role>.yaml` with `../../src/<role>/instructions.md` and
    copy `../../src/*/skills/*` into the harness's target paths.
+
+## Testing
+
+Run the dependency-free test suite locally with Python 3:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs:
+- **Lint (`ubuntu-latest`)**: `bash -n` and `shellcheck` on all `.sh` installers, plus PowerShell AST syntax checks on all `.ps1` installers.
+- **Test matrix (`ubuntu-latest`, `macos-latest`, `windows-latest`)**: schema/integrity checks for `src/` and `harnesses/`, plus end-to-end install, skip, force, legacy-warning, and uninstall tests in isolated temporary directories.
