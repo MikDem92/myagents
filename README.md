@@ -1,19 +1,14 @@
 # myagents
 
-Three cooperating custom agents for **GitHub Copilot in VS Code**. A strong
-model plans and coordinates the work, and cheaper models do the implementation.
-
-| Agent    | Role | Default models (first available wins) | Reasoning |
-|----------|------|----------------------------------------|-----------|
-| `leader` | Plans, splits work into packages, delegates them in parallel, reviews and verifies the results. Does not edit source files itself. | `claude-opus-5.5`, `gpt-6.2-sol` | high |
-| `senior` | Implements complex functions and multi-file changes, and handles debugging and root-cause analysis. | `claude-sonnet-5.5`, `gpt-5.3-codex` | medium |
-| `junior` | Writes small, fully specified functions, simple tests, and documentation. | `claude-haiku-5.5`, `gemini-3.8-flash`, `mai-code-2-flash` | low |
+Three cooperating engineering agents (`leader`, `senior`, `junior`) and seven
+shared skills, authored once in `src/` and installed into each supported AI
+coding harness via `harnesses/`.
 
 ```
                  ┌──────────────┐
    you  ───────▶ │    leader    │  plan · route · review · verify
                  └──────┬───────┘
-          parallel      │  agent / task tool
+          parallel      │  subagent delegation
       ┌────────────┬────┴───────┬────────────┐
       ▼            ▼            ▼            ▼
   ┌────────┐  ┌────────┐   ┌────────┐   ┌────────┐
@@ -21,228 +16,87 @@ model plans and coordinates the work, and cheaper models do the implementation.
   └────────┘  └────────┘   └────────┘   └────────┘
 ```
 
-## Contents
+| Agent | Role |
+|-------|------|
+| `leader` | Plans, splits work into packages, delegates independent packages in parallel, reviews diffs, and runs verification. Does not edit source files itself. |
+| `senior` | Implements complex functions and multi-file changes, and handles debugging and root-cause analysis. |
+| `junior` | Writes small, fully specified functions, simple tests, and documentation. |
 
+## Architecture
+
+Agent instructions and skills are tool-agnostic and live in `src/`, while each
+harness supplies only its own YAML frontmatter, manifests, and installers:
+
+```text
+myagents/
+├── src/                               # Single source of truth (harness-agnostic)
+│   ├── leader/
+│   │   ├── instructions.md
+│   │   └── skills/
+│   │       ├── orchestration-planning/SKILL.md
+│   │       ├── delegation-brief/SKILL.md
+│   │       └── work-review/SKILL.md
+│   ├── senior/
+│   │   ├── instructions.md
+│   │   └── skills/
+│   │       ├── complex-implementation/SKILL.md
+│   │       └── root-cause-analysis/SKILL.md
+│   └── junior/
+│       ├── instructions.md
+│       └── skills/
+│           ├── small-implementation/SKILL.md
+│           └── documentation-writing/SKILL.md
+└── harnesses/                         # Per-harness frontmatter + installers
+    ├── copilot/
+    │   ├── frontmatter/{leader,senior,junior}.yaml
+    │   ├── install.ps1
+    │   ├── install.sh
+    │   └── README.md
+    └── antigravity/
+        ├── plugin.json
+        ├── frontmatter/{leader,senior,junior}.yaml
+        ├── install.ps1
+        ├── install.sh
+        └── README.md
 ```
-leader/
-  leader.agent.md                    # agent definition (frontmatter + instructions)
-  skills/
-    orchestration-planning/SKILL.md  # split work into packages, order, parallelise, route
-    delegation-brief/SKILL.md        # template for self-contained subagent briefs
-    work-review/SKILL.md             # verify, accept, correct, or escalate results
-senior/
-  senior.agent.md
-  skills/
-    complex-implementation/SKILL.md  # understand → design → implement → test
-    root-cause-analysis/SKILL.md     # reproduce → isolate → hypothesise → fix → regress
-junior/
-  junior.agent.md
-  skills/
-    small-implementation/SKILL.md    # checklist for small, well-specified changes
-    documentation-writing/SKILL.md   # README, docstrings, changelog
-install.ps1                          # installer for Windows (PowerShell)
-install.sh                           # installer for macOS / Linux (bash)
-```
 
-## How it works
+At install time, each harness installer composes its `frontmatter/<role>.yaml`
+with `src/<role>/instructions.md` into the native agent file format and copies
+the shared `SKILL.md` folders into the harness's discovery location.
 
-1. You select **leader** and describe a task.
-2. The leader reads the relevant code and writes a plan of **work packages**.
-   Each package lists the files it owns, its dependencies, and a check that
-   proves it is done (`orchestration-planning` skill).
-3. Each package goes to `senior` or `junior` according to the routing rules in
-   `leader.agent.md`:
-   - **junior**: about 50 lines or fewer in 1–2 files, fully specified, with no design decisions.
-   - **senior**: anything multi-file, ambiguous, or involving debugging,
-     performance, concurrency, or security. Work also goes to senior after a
-     junior attempt fails.
-4. Packages that don't depend on each other are delegated **in parallel**
-   through the `agent` tool. Parallel workers always get **separate files**, so
-   their edits don't conflict. Each brief contains everything the worker needs
-   (`delegation-brief` skill), because subagents can't see the conversation.
-5. Each worker runs on the model set in its own agent file and ends with a
-   structured status report.
-6. The leader checks every result (`work-review` skill) by reviewing the diff
-   and running the tests. It can accept the result, send a correction, or
-   escalate the package from junior to senior. When everything passes, it
-   reports to you.
+## Supported Harnesses
 
-## Requirements
+| Harness | Target Format | User Install Path | Guide |
+|---------|---------------|-------------------|-------|
+| **GitHub Copilot (VS Code)** | `<role>.agent.md` + `skills/` | `~/.copilot/{agents,skills}` | [harnesses/copilot/README.md](harnesses/copilot/README.md) |
+| **Google Antigravity** | `myagents` plugin (`plugin.json`, `agents/<role>.md`, `skills/`) | `~/.gemini/config/plugins/myagents` | [harnesses/antigravity/README.md](harnesses/antigravity/README.md) |
 
-- VS Code with the GitHub Copilot extension, signed in to a plan that gives
-  access to the models you want to use.
-- The **Copilot** agent harness (the default). This setup relies on Copilot
-  fields such as `skills` and on the native `task` tool for subagents.
-  The deprecated **Local** harness ignores `skills`. Local delegation also needs
-  extra configuration, so it isn't supported here.
+### Quick Install
 
-## Installation
-
-Clone the repository, then run the installer from its root.
-
-### Option A: user scope (all your projects), recommended
-
-Installs agents to `~/.copilot/agents` and skills to `~/.copilot/skills`.
-These are the user locations for VS Code (Copilot harness), Copilot CLI, and
-the Copilot app.
-
-**Windows (PowerShell)**
+**GitHub Copilot (VS Code)**
 ```powershell
-git clone <repo-url> myagents
-cd myagents
-.\install.ps1
-```
-If script execution is blocked, run it once with
-`powershell -ExecutionPolicy Bypass -File .\install.ps1`.
-
-**macOS / Linux**
-```bash
-git clone <repo-url> myagents
-cd myagents
-chmod +x install.sh
-./install.sh
-```
-
-### Option B: workspace scope (one project, shared through git)
-
-Installs to `<project>/.github/agents` and `<project>/.github/skills`, so
-everyone who clones that project gets the agents.
-
-```powershell
-.\install.ps1 -Scope Workspace -Workspace C:\code\my-project
+.\harnesses\copilot\install.ps1
 ```
 ```bash
-./install.sh --scope workspace --workspace ~/code/my-project
+./harnesses/copilot/install.sh
 ```
 
-### Installer options
-
-| PowerShell | bash | Effect |
-|------------|------|--------|
-| `-Scope User` (default) | `--scope user` | Install to `~/.copilot/...` |
-| `-Scope Workspace -Workspace <path>` | `--scope workspace --workspace <path>` | Install to `<path>/.github/...` |
-| `-Force` | `--force` | Overwrite existing agents/skills with the same name |
-| `-Uninstall` | `--uninstall` | Remove the agents and skills this repo installed |
-
-The installer copies files. After you edit this repository, run it again with
-`-Force` / `--force` to update the installed copies.
-
-### Manual installation
-
-Copy the files yourself:
-
-| Copy | To (user scope) | To (workspace scope) |
-|------|-----------------|----------------------|
-| `*/<role>.agent.md` | `~/.copilot/agents/` | `<project>/.github/agents/` |
-| every folder in `*/skills/` | `~/.copilot/skills/` | `<project>/.github/skills/` |
-
-Skill folders must stay intact, and each folder name must match the `name` in
-its `SKILL.md`.
-
-### Verify the installation
-
-1. Restart VS Code, or run **Developer: Reload Window**.
-2. Run **Chat: Open Customizations**. Under **Agents**, check that `leader`,
-   `senior`, and `junior` are listed without errors. Under **Skills**, check
-   for the seven skills.
-3. Open the Chat view, select the **Copilot** harness, and pick **leader** from
-   the agent dropdown. The model picker should switch to the leader's model.
-
-## Usage
-
-Select **leader** and describe the outcome you want. For example:
-
-```
-Add CSV export to the reports module. The export must handle 100k rows
-without loading everything into memory, include unit tests, and document
-the new endpoint in docs/api.md.
-```
-
-A typical run looks like this. `senior` designs and implements the streaming
-export. Once the interface exists, `junior` instances write the endpoint docs
-and simple tests in parallel. The leader then runs the test suite and
-summarises the result.
-
-Tips:
-- Say what "done" means, such as the tests that must pass or the files to
-  update. The leader uses it to write acceptance criteria.
-- To use a specialist directly, select `senior` or `junior` in the dropdown.
-  You can also tell the leader "use a senior subagent to investigate X".
-- To make sure delegation happened, expand the subagent entries in chat.
-  Turn on `chat.subagents.showCreditUsage` to see what each subagent costs.
-
-## Customisation
-
-### Models
-
-Each agent file sets its model in the frontmatter:
-
-```yaml
-model: ['claude-sonnet-5.5', 'gpt-5.3-codex']   # ordered preference, first available is used
-reasoning-effort: medium
-```
-
-- Model IDs and availability depend on your Copilot plan and VS Code version.
-  To list valid IDs, open the agent file in VS Code and trigger completion
-  (`Ctrl+Space`) on the `model` value. Hover over a model to check whether
-  it's available.
-- `model-policy: required` blocks other models for an agent you select in chat.
-  The default, `preferred`, lets you switch models manually.
-- The leader is told **not** to override worker models, so each tier runs on
-  the model in its own file.
-
-### Routing thresholds
-
-Edit the **Routing rules** section of `leader/leader.agent.md`, such as the
-~50-line limit for junior work. Keep the matching table in
-`leader/skills/orchestration-planning/SKILL.md` consistent.
-
-### Tools
-
-| Agent | Tools | Why |
-|-------|-------|-----|
-| leader | `agent, read, search, execute, web, todo` | Delegates, investigates, and runs verification. No `edit`, so it delegates changes instead of making them. |
-| senior | `read, search, edit, execute, web, todo` | Full implementation and debugging toolset. |
-| junior | `read, search, edit, execute` | Minimal toolset for small changes. |
-
-Add MCP tools with `<server name>/*`, for example `github/*`.
-
-### Hide workers from the dropdown
-
-To make `senior` and `junior` available only as subagents, add
-`user-invocable: false` to their frontmatter.
-
-### Add skills
-
-Create `<role>/skills/<skill-name>/SKILL.md`. The `name` field must match the
-folder name and use only lowercase letters, digits, and hyphens. Add the skill
-name to the agent's `skills:` list, then reinstall with `-Force`. Skill names
-share one namespace across all three roles, so keep them unique.
-
-## Troubleshooting
-
-| Symptom | Check |
-|---------|-------|
-| Agent missing from the dropdown | Is the **Copilot** harness selected? Is the file in `~/.copilot/agents` or `.github/agents`? Run **Chat: Open Customizations** to look for frontmatter errors, then reload the window. |
-| "No available model" or the wrong model | The IDs in `model:` may not be available on your plan. Replace them with IDs from editor completion. |
-| Leader does the work itself | Check that the leader agent is selected and its `tools` include `agent`. Ask it explicitly: "delegate this to senior/junior subagents". |
-| Parallel workers overwrite each other | Briefs must list disjoint owned files. Tell the leader to re-plan with strict file ownership. |
-| Skills not applied | The folder name must equal the skill `name`. Skills must be in `~/.copilot/skills` or `.github/skills`. Start a new chat after installing. |
-| Costs higher than expected | Every subagent makes its own model requests. Small tasks are cheaper if you give them straight to `junior`. |
-
-## Uninstall
-
+**Google Antigravity**
 ```powershell
-.\install.ps1 -Uninstall                     # or: -Scope Workspace -Workspace <path> -Uninstall
+.\harnesses\antigravity\install.ps1
 ```
 ```bash
-./install.sh --uninstall                     # or: --scope workspace --workspace <path> --uninstall
+./harnesses/antigravity/install.sh
 ```
 
-## References
+Both installers support `-Scope Workspace -Workspace <path>` (PowerShell) and
+`--scope workspace --workspace <path>` (bash), as well as `-Force` / `--force`
+and `-Uninstall` / `--uninstall`. See each harness README for full details.
 
-- [Custom agents in VS Code](https://code.visualstudio.com/docs/agent-customization/custom-agents)
-- [Custom agent file reference](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference)
-- [Subagents in VS Code](https://code.visualstudio.com/docs/agents/run/subagents)
-- [Agent Skills in VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills)
-- [GitHub custom agents configuration](https://docs.github.com/en/copilot/reference/custom-agents-configuration)
+## Adding a New Harness
+
+1. Create `harnesses/<name>/frontmatter/{leader,senior,junior}.yaml` with that
+   harness's native frontmatter (`model`, `tools`, `skills`, scoping flags).
+2. Add `install.ps1`, `install.sh`, and `README.md` in `harnesses/<name>/` that
+   compose `frontmatter/<role>.yaml` with `../../src/<role>/instructions.md` and
+   copy `../../src/*/skills/*` into the harness's target paths.

@@ -1,0 +1,8 @@
+---
+name: leader
+description: Lead orchestrator. Plans complex software tasks, splits them into work packages, and delegates them in parallel to `senior` (complex implementation, debugging, root-cause analysis) and `junior` (small functions, docs) subagents, then integrates and verifies the results.
+model: ['claude-opus-5.5', 'gpt-6.2-sol']
+reasoning-effort: high
+tools: ['agent', 'read', 'search', 'execute', 'web', 'todo']
+skills: ['orchestration-planning', 'delegation-brief', 'work-review']
+---

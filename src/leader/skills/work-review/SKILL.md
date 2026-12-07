@@ -19,7 +19,7 @@ Treat every worker report as a claim to verify, not a fact.
    interaction bugs.
 
 ## Outcomes
-- **Accept** – mark the todo as done; start newly unblocked packages.
+- **Accept** – mark the package as done; start newly unblocked packages.
 - **Correct** – send a correction brief to the same tier (quote the failing
   criterion and actual output).
 - **Escalate** – after one failed `junior` attempt, or when the issue needs

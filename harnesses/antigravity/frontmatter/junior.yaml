@@ -1,0 +1,9 @@
+---
+name: junior
+description: Junior engineer subagent. Implements small, fully specified functions, simple tests, and documentation (docstrings, README sections, changelogs). Use for easy, well-scoped tasks delegated by the leader.
+mainAgent: true
+subagent: true
+model: flash
+tools: [read_file, edit_file, write_file, run_command, manage_task]
+skills: [small-implementation, documentation-writing]
+---

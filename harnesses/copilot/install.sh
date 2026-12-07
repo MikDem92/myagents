@@ -25,6 +25,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "$script_dir/../.." && pwd)"
+src_dir="$repo_root/src"
+fm_dir="$script_dir/frontmatter"
 
 case "$scope" in
   user) base="$HOME/.copilot" ;;
@@ -36,14 +39,24 @@ esac
 agents_dir="$base/agents"
 skills_dir="$base/skills"
 
+kinds=()
+frontmatters=()
+instructions=()
 sources=()
 targets=()
 for role in leader senior junior; do
-  sources+=("$script_dir/$role/$role.agent.md")
+  kinds+=("agent")
+  frontmatters+=("$fm_dir/$role.yaml")
+  instructions+=("$src_dir/$role/instructions.md")
+  sources+=("")
   targets+=("$agents_dir/$role.agent.md")
-  for skill in "$script_dir/$role/skills"/*/; do
+
+  for skill in "$src_dir/$role/skills"/*/; do
     [[ -f "${skill}SKILL.md" ]] || continue
     name="$(basename "$skill")"
+    kinds+=("skill")
+    frontmatters+=("")
+    instructions+=("")
     sources+=("${skill%/}")
     targets+=("$skills_dir/$name")
   done
@@ -57,11 +70,19 @@ if [[ $uninstall -eq 1 ]]; then
   exit 0
 fi
 
+for i in "${!targets[@]}"; do
+  if [[ "${kinds[$i]}" == "agent" ]]; then
+    [[ -f "${frontmatters[$i]}" ]] || { echo "Missing frontmatter source: ${frontmatters[$i]}" >&2; exit 1; }
+    [[ -f "${instructions[$i]}" ]] || { echo "Missing instructions source: ${instructions[$i]}" >&2; exit 1; }
+  else
+    [[ -e "${sources[$i]}" ]] || { echo "Missing source: ${sources[$i]}" >&2; exit 1; }
+  fi
+done
+
 mkdir -p "$agents_dir" "$skills_dir"
 skipped=0
-for i in "${!sources[@]}"; do
-  s="${sources[$i]}"; t="${targets[$i]}"
-  [[ -e "$s" ]] || { echo "Missing source: $s" >&2; exit 1; }
+for i in "${!targets[@]}"; do
+  t="${targets[$i]}"
   if [[ -e "$t" ]]; then
     if [[ $force -eq 0 ]]; then
       echo "Exists, skipped (use --force to overwrite): $t" >&2
@@ -70,7 +91,14 @@ for i in "${!sources[@]}"; do
     fi
     rm -rf "$t"
   fi
-  cp -R "$s" "$t"
+  if [[ "${kinds[$i]}" == "agent" ]]; then
+    {
+      awk 'NF{last=NR} {lines[NR]=$0} END{for(i=1;i<=last;i++) print lines[i]}' "${frontmatters[$i]}"
+      awk 'NF{seen=1} seen{print}' "${instructions[$i]}"
+    } > "$t"
+  else
+    cp -R "${sources[$i]}" "$t"
+  fi
   echo "Installed: $t"
 done
 

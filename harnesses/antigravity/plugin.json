@@ -1,0 +1,6 @@
+{
+  "name": "myagents",
+  "displayName": "MyAgents (Leader / Senior / Junior)",
+  "version": "1.0.0",
+  "description": "Three cooperating engineering agents (leader, senior, junior) and their orchestration, implementation, debugging, and documentation skills."
+}

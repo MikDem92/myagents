@@ -16,11 +16,11 @@
     Remove the agents and skills installed by this script from the destination.
 
 .EXAMPLE
-    .\install.ps1
+    .\harnesses\copilot\install.ps1
 .EXAMPLE
-    .\install.ps1 -Scope Workspace -Workspace C:\code\my-project
+    .\harnesses\copilot\install.ps1 -Scope Workspace -Workspace C:\code\my-project
 .EXAMPLE
-    .\install.ps1 -Uninstall
+    .\harnesses\copilot\install.ps1 -Uninstall
 #>
 [CmdletBinding()]
 param(
@@ -33,6 +33,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $roles = @('leader', 'senior', 'junior')
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$srcDir = Join-Path $repoRoot 'src'
+$fmDir = Join-Path $PSScriptRoot 'frontmatter'
 
 if ($Scope -eq 'User') {
     $base = Join-Path $HOME '.copilot'
@@ -46,15 +49,23 @@ $agentsDir = Join-Path $base 'agents'
 $skillsDir = Join-Path $base 'skills'
 
 $items = foreach ($role in $roles) {
-    $roleDir = Join-Path $PSScriptRoot $role
-    $agentFile = Join-Path $roleDir "$role.agent.md"
-    [pscustomobject]@{ Source = $agentFile; Target = Join-Path $agentsDir "$role.agent.md"; Kind = 'agent' }
+    $roleDir = Join-Path $srcDir $role
+    [pscustomobject]@{
+        Kind         = 'agent'
+        Frontmatter  = Join-Path $fmDir "$role.yaml"
+        Instructions = Join-Path $roleDir 'instructions.md'
+        Target       = Join-Path $agentsDir "$role.agent.md"
+    }
     $roleSkills = Join-Path $roleDir 'skills'
     if (Test-Path -LiteralPath $roleSkills) {
         Get-ChildItem -LiteralPath $roleSkills -Directory |
             Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } |
             ForEach-Object {
-                [pscustomobject]@{ Source = $_.FullName; Target = Join-Path $skillsDir $_.Name; Kind = 'skill' }
+                [pscustomobject]@{
+                    Kind   = 'skill'
+                    Source = $_.FullName
+                    Target = Join-Path $skillsDir $_.Name
+                }
             }
     }
 }
@@ -70,13 +81,26 @@ if ($Uninstall) {
     return
 }
 
+foreach ($item in $items) {
+    if ($item.Kind -eq 'agent') {
+        if (-not (Test-Path -LiteralPath $item.Frontmatter)) {
+            throw "Missing frontmatter source: $($item.Frontmatter)"
+        }
+        if (-not (Test-Path -LiteralPath $item.Instructions)) {
+            throw "Missing instructions source: $($item.Instructions)"
+        }
+    } else {
+        if (-not (Test-Path -LiteralPath $item.Source)) {
+            throw "Missing source: $($item.Source)"
+        }
+    }
+}
+
 New-Item -ItemType Directory -Force -Path $agentsDir, $skillsDir | Out-Null
+$utf8NoBom = New-Object System.Text.UTF8Encoding $false
 
 $skipped = 0
 foreach ($item in $items) {
-    if (-not (Test-Path -LiteralPath $item.Source)) {
-        throw "Missing source: $($item.Source)"
-    }
     if (Test-Path -LiteralPath $item.Target) {
         if (-not $Force) {
             Write-Warning "Exists, skipped (use -Force to overwrite): $($item.Target)"
@@ -85,7 +109,14 @@ foreach ($item in $items) {
         }
         Remove-Item -LiteralPath $item.Target -Recurse -Force
     }
-    Copy-Item -LiteralPath $item.Source -Destination $item.Target -Recurse
+    if ($item.Kind -eq 'agent') {
+        $fm = [System.IO.File]::ReadAllText($item.Frontmatter, $utf8NoBom)
+        $inst = [System.IO.File]::ReadAllText($item.Instructions, $utf8NoBom)
+        $composed = $fm.TrimEnd("`r", "`n") + "`n" + $inst.TrimStart("`r", "`n")
+        [System.IO.File]::WriteAllText($item.Target, $composed, $utf8NoBom)
+    } else {
+        Copy-Item -LiteralPath $item.Source -Destination $item.Target -Recurse
+    }
     Write-Host "Installed $($item.Kind): $($item.Target)"
 }
 

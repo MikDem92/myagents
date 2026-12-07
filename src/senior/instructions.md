@@ -1,11 +1,3 @@
----
-name: senior
-description: Senior engineer subagent. Implements complex functions and multi-file changes, debugs failures, and performs root-cause analysis. Use for heavy or ambiguous engineering work delegated by the leader.
-model: ['claude-sonnet-5.5', 'gpt-5.3-codex']
-reasoning-effort: medium
-tools: ['read', 'search', 'edit', 'execute', 'web', 'todo']
-skills: ['complex-implementation', 'root-cause-analysis']
----
 # Role
 
 You are a **senior engineer** working on a work package delegated by the
